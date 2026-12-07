@@ -28,7 +28,7 @@ for _, method in ipairs({ "SetClampedToScreen", "RegisterForDrag", "SetFrameStra
     "SetAllPoints", "SetVertexColor", "SetFont", "SetTextColor", "SetBackdrop", "SetBackdropColor",
     "SetBackdropBorderColor", "SetValueStep", "SetObeyStepOnDrag", "SetJustifyH", "SetTexCoord",
     "SetHighlightTexture", "RegisterForClicks", "SetOwner", "AddLine", "SetHyperlink", "SetWordWrap", "SetEnabled",
-    "SetNormalTexture", "SetHitRectInsets", "LockHighlight", "UnlockHighlight", "SetAutoFocus", "ClearFocus",
+    "SetNormalTexture", "LockHighlight", "UnlockHighlight", "SetAutoFocus", "ClearFocus",
     "SetColorTexture", "SetNormalFontObject", "SetFontObject", "SetClipsChildren",
     "EnableKeyboard", "SetPushedTexture", "SetUseCircularEdge", "SetPropagateKeyboardInput", "Raise" }) do methods[method] = noop end
 function methods:SetHeight(h) self.height = h end
@@ -81,6 +81,8 @@ function methods:IsShown() return self.shown end
 function methods:SetAlpha(a) self.alpha = a end
 function methods:GetAlpha() return self.alpha end
 function methods:SetFrameLevel(n) self.level = n end
+function methods:SetHitRectInsets(l, r, t, b) safe(self); self.hitInsets = { l, r, t, b } end
+function methods:SetPassThroughButtons(...) safe(self); self.passThrough = { ... } end
 function methods:GetFrameLevel() return self.level or 1 end
 function methods:GetName() return self.name end
 function methods:SetScript(e, fn) self.scripts[e] = fn end

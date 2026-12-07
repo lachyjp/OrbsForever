@@ -3,7 +3,7 @@
 ## 1.3.0
 
 - Drag a macro from the Macros window onto a consumable slot to run it from there. If the macro uses an item, the slot shows its count and cooldown.
-- Click a locked orb to target yourself. Turn it off under /orbs > Moving > Click an orb to target yourself.
+- Left-click a locked orb to target yourself. Right-clicks still pass through to turn the camera. Turn it off under /orbs > Moving > Click an orb to target yourself.
 
 ## 1.2.1
 

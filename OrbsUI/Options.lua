@@ -139,7 +139,7 @@ local FIELDS = {
     { key = "hidePlayer", section = "moving", type = "toggle", label = "Fade Blizzard player frame",
       tip = "Hides the default player portrait, since the orbs replace it." },
     { key = "clickTarget", section = "moving", type = "toggle", label = "Click an orb to target yourself",
-      tip = "Works while the orbs are locked. Turn off to let clicks pass through the orbs." },
+      tip = "Left-click a locked orb to target yourself. Right-clicks pass through to the camera. Turn off to let all clicks through." },
 }
 local FIELD = {}
 for _, f in ipairs(FIELDS) do FIELD[f.key] = f end

@@ -1,7 +1,7 @@
 -- Macros pinned to consumable slots, and clicking an orb to target yourself.
 local count = 0
 local function check(ok, message) assert(ok, message); count = count + 1 end
-local saved = { slots = O.db.slots, healthSlots = O.db.healthSlots, locked = O.db.locked }
+local saved = { size = O.db.size, slots = O.db.slots, healthSlots = O.db.healthSlots, locked = O.db.locked }
 local savedBag, savedCooldown = bag, cooldownEnabled
 bag, cooldownEnabled = { 118, 858, 117, 159 }, true
 O.Change("slots", true)
@@ -68,6 +68,11 @@ O.Change("clickTarget", false)
 check(not h.click.shown and not O.orbs.power.click.shown, "option turns it off")
 O.Change("clickTarget", true)
 check(h.click.attributes.useOnKeyDown == false, "orb click fires on release")
+check(h.click.passThrough and h.click.passThrough[1] == "RightButton", "right-click passes through for the camera")
+local inset = h.click.hitInsets and h.click.hitInsets[1]
+check(inset and inset == math.floor(O.db.size * O.db.scale * 0.15 + 0.5), "click area trimmed to the round orb")
+O.Change("size", 200)
+check(h.click.hitInsets[1] == math.floor(200 * O.db.scale * 0.15 + 0.5), "click area follows orb size")
 for k, v in pairs(saved) do O.Change(k, v) end
 macros, bag, cooldownEnabled = {}, savedBag, savedCooldown
 O.RefreshSlots()

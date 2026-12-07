@@ -47,6 +47,21 @@ function C.Cooldown(id)
     if C_Container and C_Container.GetItemCooldown then return C_Container.GetItemCooldown(id) end
     return 0, 0, 0
 end
+-- Macros are saved by name, since their index shifts when others are added or deleted.
+function C.MacroExists(name)
+    return type(name) == "string" and (GetMacroIndexByName(name) or 0) > 0
+end
+function C.MacroIcon(name)
+    local _, icon = GetMacroInfo(name)
+    return icon
+end
+-- The item a macro would use right now (/use, /cast of an item, #showtooltip), if any.
+function C.MacroItem(name)
+    if not GetMacroItem then return nil end
+    local _, link = GetMacroItem(name)
+    if C.Secret(link) or type(link) ~= "string" then return nil end
+    return tonumber(link:match("item:(%d+)"))
+end
 local requestedItems = {}
 function C.RequestItem(id)
     if not requestedItems[id] and C_Item and C_Item.RequestLoadItemDataByID then

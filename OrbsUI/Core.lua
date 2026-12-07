@@ -1,5 +1,5 @@
 local name, O = ...
-O.version = "1.2.1"
+O.version = "1.3.0"
 O.defaults = {
     locked = true, size = 160, scale = 1, style = "Sphere", bezel = "Ornate",
     gloss = true, text = "percent", fontSize = 18, manaOnly = false, blue = false,
@@ -12,8 +12,8 @@ O.defaults = {
     healthLabel = true, powerLabel = true, slotDistance = 12, slotGap = 10,
     animateGlobe = true, healthSlotAngle = 0, powerSlotAngle = 180,
     valueFontSize = 13, textOrder = "percentFirst", valueFormat = "both", lineGap = 3, separatorPadding = 1,
-    positions = { health = { -260, 170 }, power = { 260, 170 } }, pins = {},
-    editMode = true, layoutPositions = {},
+    positions = { health = { -260, 170 }, power = { 260, 170 } }, pins = {}, macros = {},
+    editMode = true, layoutPositions = {}, clickTarget = true,
 }
 function O.Message(message) print("|cffe5c58cOrbs:|r " .. message) end
 local function defaults(target, source)
@@ -122,7 +122,7 @@ frame:SetScript("OnEvent", function(_, event, unit, action, extra, amount)
     elseif event == "PLAYER_REGEN_DISABLED" then
         for _, orb in pairs(O.orbs) do orb:StopMovingOrSizing() end
     elseif event == "BAG_UPDATE_DELAYED" or event == "BAG_UPDATE" or event == "GET_ITEM_INFO_RECEIVED"
-        or event == "ITEM_DATA_LOAD_RESULT" or event == "PLAYER_LEVEL_UP" then
+        or event == "ITEM_DATA_LOAD_RESULT" or event == "PLAYER_LEVEL_UP" or event == "UPDATE_MACROS" then
         O.QueueScan()
     elseif event == "SPELL_UPDATE_COOLDOWN" or event == "BAG_UPDATE_COOLDOWN" or event == "UPDATE_BINDINGS" then
         O.RefreshSlotVisuals()
@@ -144,7 +144,7 @@ function O.Init()
     for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_COMBAT", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER",
         "UNIT_DISPLAYPOWER", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "BAG_UPDATE_DELAYED",
         "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT", "BAG_UPDATE", "PLAYER_LEVEL_UP",
-        "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "UPDATE_BINDINGS" }) do
+        "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "UPDATE_BINDINGS", "UPDATE_MACROS" }) do
         O.C.Register(frame, event)
     end
     O.healEvent = O.C.Register(frame, "UNIT_HEAL_PREDICTION")

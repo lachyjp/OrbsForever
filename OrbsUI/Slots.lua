@@ -43,6 +43,14 @@ end
 local function slotInfo(key)
     return key:match("^(%a+)(%d+)$")
 end
+local function slotEnabled(key)
+    local kind, index = slotInfo(key)
+    return O.db.slots and tonumber(index) <= O.SlotCount(kind) or false
+end
+-- A slot runs its pinned macro when that macro still exists, otherwise an item.
+local function setAction(key, b)
+    b:SetAttribute("type1", slotEnabled(key) and (b.macro and "macro" or "item") or nil)
+end
 O.catalog = catalog
 local spellCategories = {}
 local function learnSpells()
@@ -126,8 +134,9 @@ function O.DiagnoseItems()
     for _, key in ipairs(slotKeys) do
         local kind, index = slotInfo(key)
         if tonumber(index) <= O.SlotCount(kind) then
-            local id = O.buttons[key].itemID
-            O.Message(key .. ": " .. (O.db.pins[key] and "Pinned " or "Auto ") .. (id and tostring(id) or "empty"))
+            local b = O.buttons[key]
+            local what = b.macro and ("macro " .. b.macro) or (b.itemID and tostring(b.itemID)) or "empty"
+            O.Message(key .. ": " .. ((O.db.pins[key] or b.macro) and "Pinned " or "Auto ") .. what)
         end
     end
 end
@@ -159,14 +168,18 @@ function O.BindSlot(key, binding)
     if O.RefreshOptions then O.RefreshOptions() end
     return true
 end
-function O.Pin(key, id)
+-- Pinning an item replaces a pinned macro and vice versa. Pin(key, nil) returns to Auto.
+local function assign(key, id, macro)
     O.db.pins[key] = id
+    O.db.macros[key] = macro
     if InCombatLockdown() then
         O.pending = true
         O.Message("Assignment saved; the button keeps its current item until combat ends.")
     else O.RefreshSlots() end
     if O.RefreshOptions then O.RefreshOptions() end
 end
+function O.Pin(key, id) assign(key, id, nil) end
+function O.PinMacro(key, name) assign(key, nil, name) end
 function O.QueueScan()
     if O.scanQueued then return end
     O.scanQueued = true
@@ -184,8 +197,12 @@ function O.RefreshSlots()
     end
     local best = O.PickItems()
     for key, b in pairs(O.buttons) do
-        b.itemID = O.db.pins[key] or best[categories[key]]
+        local macro = O.db.macros[key]
+        b.macro = C.MacroExists(macro) and macro or nil
+        b.itemID = not b.macro and (O.db.pins[key] or best[categories[key]]) or nil
         b:SetAttribute("item1", b.itemID and ("item:" .. b.itemID) or nil)
+        b:SetAttribute("macro1", b.macro)
+        setAction(key, b)
     end
     O.RefreshSlotVisuals()
     if O.RefreshOptions then O.RefreshOptions() end
@@ -193,14 +210,22 @@ end
 function O.RefreshSlotVisuals()
     if not O.buttons then return end
     for _, b in pairs(O.buttons) do
-        local id = b.itemID
+        -- A macro shows the count and cooldown of the item it uses, if any.
+        local id = b.itemID or (b.macro and C.MacroItem(b.macro))
+        local filled = id ~= nil or b.macro ~= nil
         local s = b.style or O.slotStyles.Ornate
         if s.edge == "orb" then b.edge:SetColorTexture(unpack(O.slotTint[b.kind]))
         elseif s.edge then b.edge:SetColorTexture(unpack(s.edge)) end
-        if s.emptyBorder then b.border:SetTexture(id and s.border or s.emptyBorder) end
-        b.icon:SetShown(id ~= nil or not (s.emptyBorder or b.hideEmptyIcon))
-        if id then
+        if s.emptyBorder then b.border:SetTexture(filled and s.border or s.emptyBorder) end
+        b.icon:SetShown(filled or not (s.emptyBorder or b.hideEmptyIcon))
+        if b.macro and not id then
+            b.icon:SetTexture(C.MacroIcon(b.macro) or 134400)
+            b.icon:SetDesaturated(false)
+            b.count:SetText("")
+            b.cooldown:Clear()
+        elseif id then
             local _, _, _, _, _, _, _, _, _, icon = C.ItemInfo(id)
+            if b.macro then icon = C.MacroIcon(b.macro) or icon end
             b.icon:SetTexture(icon or 134400)
             local count = C.ItemCount(id)
             b.count:SetText(count)
@@ -423,9 +448,8 @@ function O.LayoutSlots()
             b:SetPoint("TOP", orb, "BOTTOM", offset, -distance - (showLabel and 14 or 0))
         elseif health then b:SetPoint("LEFT", orb, "RIGHT", distance, -offset)
         else b:SetPoint("RIGHT", orb, "LEFT", -distance, -offset) end
-        local enabled = O.db.slots and index <= count
-        b:SetAttribute("type1", enabled and "item" or nil)
-        b:SetShown(enabled)
+        setAction(key, b)
+        b:SetShown(slotEnabled(key))
     end
 end
 function O.CreateSlots()
@@ -466,7 +490,11 @@ function O.CreateSlots()
         O.StyleSlot(b)
         b:SetScript("OnReceiveDrag", function()
             local cursorType, id = GetCursorInfo()
-            if cursorType == "item" then O.Pin(key, id); ClearCursor() end
+            if cursorType == "item" then O.Pin(key, id); ClearCursor()
+            elseif cursorType == "macro" then
+                local name = GetMacroInfo(id)
+                if name then O.PinMacro(key, name); ClearCursor() end
+            end
         end)
         b:HookScript("PostClick", function(_, button, down)
             if down then return end
@@ -474,10 +502,11 @@ function O.CreateSlots()
         end)
         b:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            if self.itemID then GameTooltip:SetHyperlink("item:" .. self.itemID)
+            if self.macro then GameTooltip:SetText(self.macro)
+            elseif self.itemID then GameTooltip:SetHyperlink("item:" .. self.itemID)
             else GameTooltip:SetText("Orbs: " .. O.slotLabels[categories[key]]) end
-            GameTooltip:AddLine(O.db.pins[key] and "Pinned item" or "Automatic selection", 0.9, 0.76, 0.5)
-            GameTooltip:AddLine("Drag an item here to pin it. Shift-right-click to return to Auto.", 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine(self.macro and "Pinned macro" or O.db.pins[key] and "Pinned item" or "Automatic selection", 0.9, 0.76, 0.5)
+            GameTooltip:AddLine("Drag an item or macro here to pin it. Shift-right-click to return to Auto.", 0.8, 0.8, 0.8, true)
             if InCombatLockdown() then GameTooltip:AddLine("Assignments update after combat.", 1, 0.5, 0.2) end
             GameTooltip:Show()
         end)

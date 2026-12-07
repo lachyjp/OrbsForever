@@ -177,8 +177,23 @@ function GetCurrentBindingSet() return 2 end
 function IsAltKeyDown() return alt end
 function IsControlKeyDown() return ctrl end
 function GetBindingText(s) return s end
-function GetCursorInfo() return "item", cursorItem end
-function ClearCursor() cursorItem = nil end
+function GetCursorInfo()
+    if cursorMacro then return "macro", cursorMacro end
+    return "item", cursorItem
+end
+function ClearCursor() cursorItem, cursorMacro = nil, nil end
+-- macros[index] = { name, icon, item }
+macros = {}
+function GetMacroIndexByName(name)
+    for i, m in ipairs(macros) do if m[1] == name then return i end end
+    return 0
+end
+local function macro(id)
+    if type(id) == "string" then id = GetMacroIndexByName(id) end
+    return macros[id]
+end
+function GetMacroInfo(id) local m = macro(id); if m then return m[1], m[2], "/use x" end end
+function GetMacroItem(id) local m = macro(id); if m and m[3] then return "Item " .. m[3], "|Hitem:" .. m[3] .. "::|h" end end
 function IsShiftKeyDown() return shift end
 bag = { 118, 858, 929, 13446, 2455, 117, 159, 99999 }
 items = {

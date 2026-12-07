@@ -133,6 +133,17 @@ function O.CreateOrb(key)
     f.editGlow = texture(overlay, "Glow", "OVERLAY")
     f.editGlow:SetVertexColor(0.35, 0.7, 1)
     f.editGlow:Hide()
+    -- Clicking a locked orb targets you. Like the slots, this secure button is
+    -- parented to UIParent and only anchored to the orb.
+    local click = CreateFrame("Button", "OrbsUI_Target_" .. key, UIParent, "SecureActionButtonTemplate")
+    click:SetAllPoints(f)
+    click:SetFrameStrata("LOW")
+    click:SetFrameLevel(overlay:GetFrameLevel() + 5)
+    click:RegisterForClicks("AnyUp")
+    click:SetAttribute("useOnKeyDown", false)
+    click:SetAttribute("unit", "player")
+    click:SetAttribute("type1", "target")
+    f.click = click
     function f:Apply()
         local db = O.db
         self:SetSize(db.size, db.size)
@@ -143,6 +154,8 @@ function O.CreateOrb(key)
         local unlocked = O.Unlocked()
         local editing = unlocked and O.editModeOpen and db.editMode or false
         self:EnableMouse(unlocked)
+        -- Unlocked orbs take the mouse for dragging instead.
+        self.click:SetShown(db.clickTarget and not unlocked)
         self.hint:SetText(editing and (key == "health" and "ORBSFOREVER HEALTH" or "ORBSFOREVER POWER") or "DRAG TO MOVE")
         self.hint:SetShown(unlocked)
         self.editGlow:SetShown(editing)

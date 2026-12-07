@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- Drag a macro from the Macros window onto a consumable slot to run it from there. If the macro uses an item, the slot shows its count and cooldown.
+- Click a locked orb to target yourself. Turn it off under /orbs > Moving > Click an orb to target yourself.
+
 ## 1.2.1
 
 - Set a key for each consumable slot right in /orbs > Consumable slots: click **Set key**, then press a key (with Shift, Ctrl or Alt) or a mouse button. Right-click to clear. Taking over a key that already does something tells you what it replaced.

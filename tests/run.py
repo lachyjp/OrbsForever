@@ -33,6 +33,8 @@ for modern in (False, True):
     print(f"  {edit_checks} Edit Mode unlock and per-layout position checks passed")
     heal_checks = lua.execute((ROOT / "tests/heals.lua").read_text())
     print(f"  {heal_checks} incoming-heal band checks passed (readable and secret values)")
+    macro_checks = lua.execute((ROOT / "tests/macros_target.lua").read_text())
+    print(f"  {macro_checks} macro-slot and click-to-target checks passed")
     notify_checks = lua.execute((ROOT / "tests/notify.lua").read_text())
     print(f"  {notify_checks} update-note and patch-available checks passed")
     # Simulate a reload in a fresh runtime, retaining only the character DB.

@@ -20,7 +20,7 @@ O.PinMacro("health1", 3)
 check(b.icon.texture == 134400 and b.macroName == "Pot", "question-mark macro falls back to the item icon")
 -- Duplicate and numeric names run the macro that was dragged.
 O.PinMacro("health1", 5)
-check(b.attributes["*macro1"] == 5, "second of two blank-named macros")
+check(b.attributes["*macro1"] == 5 and O.MacroLabel(b.macroName) == "Unnamed macro", "second of two blank-named macros")
 O.PinMacro("health1", 6)
 check(b.attributes["*macro1"] == 6 and b.icon.texture == 3, "macro named 1 is not macro #1")
 -- A macro with no item shows only its icon.

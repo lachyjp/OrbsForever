@@ -137,7 +137,7 @@ function O.DiagnoseItems()
         local kind, index = slotInfo(key)
         if tonumber(index) <= O.SlotCount(kind) then
             local b = O.buttons[key]
-            local what = b.macro and ("macro " .. b.macroName) or (b.itemID and tostring(b.itemID)) or "empty"
+            local what = b.macro and ("macro " .. O.MacroLabel(b.macroName)) or (b.itemID and tostring(b.itemID)) or "empty"
             if b.missingMacro then what = what .. " (macro " .. b.missingMacro .. " not found)" end
             O.Message(key .. ": " .. ((O.db.pins[key] or b.macro) and "Pinned " or "Auto ") .. what)
         end
@@ -182,6 +182,10 @@ local function assign(key, id, macro)
     if O.RefreshOptions then O.RefreshOptions() end
 end
 function O.Pin(key, id) assign(key, id, nil) end
+-- Blank macro names are common (they hide the label on action bars).
+function O.MacroLabel(name)
+    return name and name:match("%S") and name or "Unnamed macro"
+end
 function O.PinMacro(key, index)
     local name = GetMacroInfo(index)
     if name then assign(key, nil, { name = name, index = index }) end
@@ -511,7 +515,7 @@ function O.CreateSlots()
         end)
         b:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            if self.macro then GameTooltip:SetText(self.macroName)
+            if self.macro then GameTooltip:SetText(O.MacroLabel(self.macroName))
             elseif self.itemID then GameTooltip:SetHyperlink("item:" .. self.itemID)
             else GameTooltip:SetText("Orbs: " .. O.slotLabels[categories[key]]) end
             GameTooltip:AddLine(self.macro and "Pinned macro" or O.db.pins[key] and "Pinned item" or "Automatic selection", 0.9, 0.76, 0.5)

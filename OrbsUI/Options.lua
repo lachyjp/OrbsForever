@@ -728,7 +728,8 @@ EXTRAS.slots = function(child, y)
                 local b = O.buttons[row.key]
                 local id = b.itemID
                 local itemName = id and O.C.ItemInfo(id)
-                local what = b.macro and ("Macro: " .. b.macro)
+                local what = b.macro and ("Macro: " .. b.macroName)
+                    or b.missingMacro and ("|cffff8033Macro not found:|r " .. b.missingMacro)
                     or (O.db.pins[row.key] and "Pinned: " or "Auto: ") ..
                     (id and (itemName or ("Item " .. id)) or "|cff888888No match|r")
                 row.label:SetText("|cffe0ba78" .. (kind == "health" and "Health " or "Mana ") .. index .. ": " ..

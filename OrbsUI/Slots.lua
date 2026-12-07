@@ -48,8 +48,10 @@ local function slotEnabled(key)
     return O.db.slots and tonumber(index) <= O.SlotCount(kind) or false
 end
 -- A slot runs its pinned macro when that macro still exists, otherwise an item.
+-- "*" makes the left button work with Shift, Ctrl or Alt held too, so modified
+-- key bindings and [mod] macro conditions fire.
 local function setAction(key, b)
-    b:SetAttribute("type1", slotEnabled(key) and (b.macro and "macro" or "item") or nil)
+    b:SetAttribute("*type1", slotEnabled(key) and (b.macro and "macro" or "item") or nil)
 end
 O.catalog = catalog
 local spellCategories = {}
@@ -135,7 +137,8 @@ function O.DiagnoseItems()
         local kind, index = slotInfo(key)
         if tonumber(index) <= O.SlotCount(kind) then
             local b = O.buttons[key]
-            local what = b.macro and ("macro " .. b.macro) or (b.itemID and tostring(b.itemID)) or "empty"
+            local what = b.macro and ("macro " .. b.macroName) or (b.itemID and tostring(b.itemID)) or "empty"
+            if b.missingMacro then what = what .. " (macro " .. b.missingMacro .. " not found)" end
             O.Message(key .. ": " .. ((O.db.pins[key] or b.macro) and "Pinned " or "Auto ") .. what)
         end
     end
@@ -174,12 +177,16 @@ local function assign(key, id, macro)
     O.db.macros[key] = macro
     if InCombatLockdown() then
         O.pending = true
-        O.Message("Assignment saved; the button keeps its current item until combat ends.")
+        O.Message("Assignment saved; the slot keeps its current action until combat ends.")
     else O.RefreshSlots() end
     if O.RefreshOptions then O.RefreshOptions() end
 end
 function O.Pin(key, id) assign(key, id, nil) end
-function O.PinMacro(key, name) assign(key, nil, name) end
+function O.PinMacro(key, index)
+    local name = GetMacroInfo(index)
+    if name then assign(key, nil, { name = name, index = index }) end
+    return name ~= nil
+end
 function O.QueueScan()
     if O.scanQueued then return end
     O.scanQueued = true
@@ -197,11 +204,14 @@ function O.RefreshSlots()
     end
     local best = O.PickItems()
     for key, b in pairs(O.buttons) do
-        local macro = O.db.macros[key]
-        b.macro = C.MacroExists(macro) and macro or nil
+        local saved = O.db.macros[key]
+        b.macro = C.FindMacro(saved)
+        b.macroName = b.macro and saved.name or nil
+        -- A renamed or deleted macro leaves the slot on Auto but stays saved.
+        b.missingMacro = not b.macro and type(saved) == "table" and saved.name or nil
         b.itemID = not b.macro and (O.db.pins[key] or best[categories[key]]) or nil
-        b:SetAttribute("item1", b.itemID and ("item:" .. b.itemID) or nil)
-        b:SetAttribute("macro1", b.macro)
+        b:SetAttribute("*item1", b.itemID and ("item:" .. b.itemID) or nil)
+        b:SetAttribute("*macro1", b.macro)
         setAction(key, b)
     end
     O.RefreshSlotVisuals()
@@ -219,13 +229,13 @@ function O.RefreshSlotVisuals()
         if s.emptyBorder then b.border:SetTexture(filled and s.border or s.emptyBorder) end
         b.icon:SetShown(filled or not (s.emptyBorder or b.hideEmptyIcon))
         if b.macro and not id then
-            b.icon:SetTexture(C.MacroIcon(b.macro) or 134400)
+            b.icon:SetTexture(C.MacroIcon(b.macro))
             b.icon:SetDesaturated(false)
             b.count:SetText("")
             b.cooldown:Clear()
         elseif id then
             local _, _, _, _, _, _, _, _, _, icon = C.ItemInfo(id)
-            if b.macro then icon = C.MacroIcon(b.macro) or icon end
+            if b.macro then icon = C.MacroIcon(b.macro, icon) end
             b.icon:SetTexture(icon or 134400)
             local count = C.ItemCount(id)
             b.count:SetText(count)
@@ -462,7 +472,7 @@ function O.CreateSlots()
         b:RegisterForClicks("AnyUp")
         b:SetAttribute("useOnKeyDown", false)
         b:RegisterForDrag("LeftButton")
-        b:SetAttribute("type1", "item")
+        b:SetAttribute("*type1", "item")
         b:SetAttribute("type2", "")
         b:SetAttribute("shift-type2", "")
         b.kind = slotInfo(key)
@@ -492,8 +502,7 @@ function O.CreateSlots()
             local cursorType, id = GetCursorInfo()
             if cursorType == "item" then O.Pin(key, id); ClearCursor()
             elseif cursorType == "macro" then
-                local name = GetMacroInfo(id)
-                if name then O.PinMacro(key, name); ClearCursor() end
+                if O.PinMacro(key, id) then ClearCursor() end
             end
         end)
         b:HookScript("PostClick", function(_, button, down)
@@ -502,10 +511,13 @@ function O.CreateSlots()
         end)
         b:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            if self.macro then GameTooltip:SetText(self.macro)
+            if self.macro then GameTooltip:SetText(self.macroName)
             elseif self.itemID then GameTooltip:SetHyperlink("item:" .. self.itemID)
             else GameTooltip:SetText("Orbs: " .. O.slotLabels[categories[key]]) end
             GameTooltip:AddLine(self.macro and "Pinned macro" or O.db.pins[key] and "Pinned item" or "Automatic selection", 0.9, 0.76, 0.5)
+            if self.missingMacro then
+                GameTooltip:AddLine("Macro " .. self.missingMacro .. " not found.", 1, 0.5, 0.2)
+            end
             GameTooltip:AddLine("Drag an item or macro here to pin it. Shift-right-click to return to Auto.", 0.8, 0.8, 0.8, true)
             if InCombatLockdown() then GameTooltip:AddLine("Assignments update after combat.", 1, 0.5, 0.2) end
             GameTooltip:Show()

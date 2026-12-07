@@ -124,7 +124,9 @@ frame:SetScript("OnEvent", function(_, event, unit, action, extra, amount)
     elseif event == "BAG_UPDATE_DELAYED" or event == "BAG_UPDATE" or event == "GET_ITEM_INFO_RECEIVED"
         or event == "ITEM_DATA_LOAD_RESULT" or event == "PLAYER_LEVEL_UP" or event == "UPDATE_MACROS" then
         O.QueueScan()
-    elseif event == "SPELL_UPDATE_COOLDOWN" or event == "BAG_UPDATE_COOLDOWN" or event == "UPDATE_BINDINGS" then
+    elseif event == "SPELL_UPDATE_COOLDOWN" or event == "BAG_UPDATE_COOLDOWN" or event == "UPDATE_BINDINGS"
+        or event == "MODIFIER_STATE_CHANGED" or event == "PLAYER_TARGET_CHANGED" then
+        -- Modifier and target changes can switch what a conditional macro uses.
         O.RefreshSlotVisuals()
     elseif event == "PLAYER_ENTERING_WORLD" then
         O.Apply()
@@ -144,7 +146,8 @@ function O.Init()
     for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_COMBAT", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER",
         "UNIT_DISPLAYPOWER", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "BAG_UPDATE_DELAYED",
         "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT", "BAG_UPDATE", "PLAYER_LEVEL_UP",
-        "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "UPDATE_BINDINGS", "UPDATE_MACROS" }) do
+        "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "UPDATE_BINDINGS", "UPDATE_MACROS",
+        "MODIFIER_STATE_CHANGED", "PLAYER_TARGET_CHANGED" }) do
         O.C.Register(frame, event)
     end
     O.healEvent = O.C.Register(frame, "UNIT_HEAL_PREDICTION")

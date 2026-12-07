@@ -142,7 +142,7 @@ function O.CreateOrb(key)
     click:RegisterForClicks("AnyUp")
     click:SetAttribute("useOnKeyDown", false)
     click:SetAttribute("unit", "player")
-    click:SetAttribute("type1", "target")
+    click:SetAttribute("*type1", "target")
     f.click = click
     function f:Apply()
         local db = O.db

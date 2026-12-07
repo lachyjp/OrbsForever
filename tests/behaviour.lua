@@ -11,7 +11,7 @@ check(not O.buttons.health2.shown, "second slots initially hidden")
 O.Change("healthSlots", 2); O.Change("powerSlots", 2)
 check(O.buttons.health2.shown, "second slots enabled")
 O.Pin("health1", 118)
-check(O.buttons.health1.attributes.item1 == "item:118", "pin overrides automatic choice")
+check(O.buttons.health1.attributes["*item1"] == "item:118", "pin overrides automatic choice")
 combat = true
 fire("PLAYER_REGEN_DISABLED")
 O.Pin("health1", 858)
@@ -26,7 +26,7 @@ check(O.orbs.health.low, "readable low health triggers pulse")
 combat = false; fire("PLAYER_REGEN_ENABLED")
 check(O.buttons.health1.itemID == 858 and O.orbs.health.width == 200, "queued changes applied on leaving combat")
 check(not O.buttons.health1.shown, "queued visibility applied")
-check(O.buttons.health1.attributes.type1 == nil, "disabled slots have no secure use action")
+check(O.buttons.health1.attributes["*type1"] == nil, "disabled slots have no secure use action")
 check(O.buttons.health1.attributes.useOnKeyDown == false, "secure click explicitly fires on release")
 O.Pin("health1", nil)
 check(O.buttons.health1.itemID == 99999, "clear pin returns to auto")
@@ -86,7 +86,7 @@ O.db.text = "percent"; O.Update()
 check(O.orbs.health.value.format == "%s", "restricted percentage fallback uses native current text")
 combat = false
 bag = {}; O.Pin("health1", nil); O.RefreshSlots()
-check(O.buttons.health1.itemID == nil and O.buttons.health1.attributes.item1 == nil, "empty bag clears secure item")
+check(O.buttons.health1.itemID == nil and O.buttons.health1.attributes["*item1"] == nil, "empty bag clears secure item")
 
 -- Real-time power: energy regen between throttled events reaches the orb every frame.
 local p = O.orbs.power

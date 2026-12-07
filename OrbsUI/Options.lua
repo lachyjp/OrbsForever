@@ -106,9 +106,9 @@ local FIELDS = {
     { key = "slots", section = "slots", type = "toggle", label = "Consumable slots",
       tip = "Clickable potion slots next to each orb, filled automatically from your bags." },
     { key = "healthSlots", section = "slots", type = "range", label = "Health orb slots", min = 1, max = 4, step = 1, parent = "slots",
-      tip = "Slots fill in this order: health potion, food, healthstone, bandage. Drag any item onto a slot to use it there instead." },
+      tip = "Slots fill in this order: health potion, food, healthstone, bandage. Drag any item or macro onto a slot to use it there instead." },
     { key = "powerSlots", section = "slots", type = "range", label = "Mana orb slots", min = 1, max = 4, step = 1, parent = "slots",
-      tip = "Slots fill in this order: mana potion, water, mana gem, rune. Drag any item onto a slot to use it there instead." },
+      tip = "Slots fill in this order: mana potion, water, mana gem, rune. Drag any item or macro onto a slot to use it there instead." },
     { key = "slotStyle", section = "slots", type = "choice", label = "Look", parent = "slots",
       choices = { { "Ornate", "Antique gold" }, { "Native", "Action bar" }, { "Blizzard", "Classic grey" },
                   { "Clean", "Thin black edge" },
@@ -138,6 +138,8 @@ local FIELDS = {
       tip = "Opening the game's Edit Mode unlocks the orbs so you can drag them with the rest of the HUD. Each Edit Mode layout keeps its own orb positions." },
     { key = "hidePlayer", section = "moving", type = "toggle", label = "Fade Blizzard player frame",
       tip = "Hides the default player portrait, since the orbs replace it." },
+    { key = "clickTarget", section = "moving", type = "toggle", label = "Click an orb to target yourself",
+      tip = "Left-click a locked orb to target yourself. Right-clicks pass through to the camera. Turn off to let all clicks through." },
 }
 local FIELD = {}
 for _, f in ipairs(FIELDS) do FIELD[f.key] = f end
@@ -694,7 +696,7 @@ EXTRAS.slots = function(child, y)
     local rows = {}
     for _, key in ipairs(O.slotKeys) do
         local auto = Button(child, "Auto", 60, function() O.Pin(key, nil) end)
-        Tooltip(auto, "Choose automatically", "Clears the pinned item so this slot picks the best match from your bags.")
+        Tooltip(auto, "Choose automatically", "Clears the pinned item or macro so this slot picks the best match from your bags.")
         local bind = Button(child, "", 96, function(self, button) O.SlotKeyClick(key, self, button) end)
         bind:RegisterForClicks("AnyUp")
         Tooltip(bind, "Key binding", "Click, then press a key (with Shift, Ctrl or Alt if you like) or a mouse button. " ..
@@ -706,7 +708,7 @@ EXTRAS.slots = function(child, y)
         bind:SetPoint("LEFT", l, "RIGHT", 6, 0)
         rows[#rows + 1] = { key = key, auto = auto, label = l, bind = bind }
     end
-    local note = Note(child, "Auto scans matching bag items. Drag an item onto a slot to pin it; shift-right-click a slot to clear it. Keys also appear under Key Bindings > Orbs.", y - 4)
+    local note = Note(child, "Auto scans matching bag items. Drag an item or macro onto a slot to pin it; shift-right-click a slot to clear it. Keys also appear under Key Bindings > Orbs.", y - 4)
     dynamic.slots = function()
         -- Only the slots each orb currently has are listed, health first.
         local shown = 0
@@ -723,12 +725,15 @@ EXTRAS.slots = function(child, y)
                 row.auto:ClearAllPoints()
                 row.auto:SetPoint("TOPLEFT", 12, y - shown * 26)
                 shown = shown + 1
-                local pinned = O.db.pins[row.key]
-                local id = O.buttons[row.key].itemID
+                local b = O.buttons[row.key]
+                local id = b.itemID
                 local itemName = id and O.C.ItemInfo(id)
+                local what = b.macro and ("Macro: " .. O.MacroLabel(b.macroName))
+                    or b.missingMacro and ("|cffff8033Macro not found:|r " .. b.missingMacro)
+                    or (O.db.pins[row.key] and "Pinned: " or "Auto: ") ..
+                    (id and (itemName or ("Item " .. id)) or "|cff888888No match|r")
                 row.label:SetText("|cffe0ba78" .. (kind == "health" and "Health " or "Mana ") .. index .. ": " ..
-                    O.slotLabels[O.slotCategories[row.key]] .. "|r  " .. (pinned and "Pinned: " or "Auto: ") ..
-                    (id and (itemName or ("Item " .. id)) or "|cff888888No match|r"))
+                    O.slotLabels[O.slotCategories[row.key]] .. "|r  " .. what)
             end
         end
         note:ClearAllPoints()
@@ -770,7 +775,7 @@ end
 -- Never assign the StaticPopupDialogs global itself: that taints it, and the
 -- Escape key's StaticPopup_EscapePressed then gets blocked from protected calls.
 StaticPopupDialogs["ORBSUI_RESET_ALL"] = {
-    text = "Reset every Orbs setting to its default? Orb positions and pinned items are kept.",
+    text = "Reset every Orbs setting to its default? Orb positions and pinned items and macros are kept.",
     button1 = YES or "Yes", button2 = NO or "No",
     OnAccept = function()
         local values = {}
@@ -1053,7 +1058,7 @@ function O.RefreshOptions()
     RefreshNav()
     RefreshPreview()
     designer.status:SetText(InCombatLockdown() and "In combat: changes are saved and apply after combat." or
-        "Changes save automatically. Drag bag items onto slots to pin. Key bindings: Game Menu > Key Bindings > Orbs.")
+        "Changes save automatically. Drag items or macros onto slots to pin. Key bindings: Game Menu > Key Bindings > Orbs.")
     refreshing = false
 end
 

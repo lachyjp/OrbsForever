@@ -6,6 +6,7 @@ local PREFIX = "OrbsVersion"
 
 -- One short line per release that adds something worth finding in the menu.
 O.whatsNew = {
+    ["1.3.0"] = "Consumable slots now take macros: drag one onto a slot. Clicking a locked orb now targets you, which you can turn off in /orbs > Moving.",
     ["1.2.1"] = "Set a key for each consumable slot with Set key in /orbs > Consumable slots.",
     ["1.2.0"] = "Consumable slots now have seven looks, including one that matches your action bar buttons. Find it in /orbs > Consumable slots > Look.",
     ["1.1.0"] = "Each orb can now have up to four consumable slots. Find it in /orbs > Consumable slots > Health orb slots and Mana orb slots.",

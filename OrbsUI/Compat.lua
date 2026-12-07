@@ -47,6 +47,41 @@ function C.Cooldown(id)
     if C_Container and C_Container.GetItemCooldown then return C_Container.GetItemCooldown(id) end
     return 0, 0, 0
 end
+-- A pinned macro is saved as { name, index }. The index is used while that
+-- macro still has the saved name, since names can repeat (blank names are
+-- common) or look like numbers. Otherwise the name finds it again after
+-- other macros are added or deleted. Returns the index, or nil when it's gone.
+function C.FindMacro(saved)
+    if type(saved) ~= "table" or type(saved.name) ~= "string" then return nil end
+    if type(saved.index) == "number" and GetMacroInfo(saved.index) == saved.name then return saved.index end
+    local index = GetMacroIndexByName(saved.name)
+    if type(index) == "number" and index > 0 then
+        saved.index = index
+        return index
+    end
+end
+-- The item a macro would use right now (/use, /cast of an item, #showtooltip), if any.
+function C.MacroItem(index)
+    if not GetMacroItem then return nil end
+    local _, link = GetMacroItem(index)
+    if C.Secret(link) or type(link) ~= "string" then return nil end
+    return tonumber(link:match("item:(%d+)"))
+end
+local function spellTexture(spell)
+    if C_Spell and C_Spell.GetSpellTexture then return C_Spell.GetSpellTexture(spell) end
+    return GetSpellTexture and GetSpellTexture(spell)
+end
+-- The macro's own icon, unless it is the question mark that #showtooltip
+-- macros use, in which case the item or spell the macro would use.
+local QUESTION_MARK = 134400
+function C.MacroIcon(index, itemIcon)
+    local _, icon = GetMacroInfo(index)
+    if icon and icon ~= QUESTION_MARK and not C.Secret(icon) then return icon end
+    if itemIcon then return itemIcon end
+    local spell = GetMacroSpell and GetMacroSpell(index)
+    local texture = spell and not C.Secret(spell) and spellTexture(spell)
+    return texture or icon or QUESTION_MARK
+end
 local requestedItems = {}
 function C.RequestItem(id)
     if not requestedItems[id] and C_Item and C_Item.RequestLoadItemDataByID then

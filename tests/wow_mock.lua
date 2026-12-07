@@ -28,7 +28,7 @@ for _, method in ipairs({ "SetClampedToScreen", "RegisterForDrag", "SetFrameStra
     "SetAllPoints", "SetVertexColor", "SetFont", "SetTextColor", "SetBackdrop", "SetBackdropColor",
     "SetBackdropBorderColor", "SetValueStep", "SetObeyStepOnDrag", "SetJustifyH", "SetTexCoord",
     "SetHighlightTexture", "RegisterForClicks", "SetOwner", "AddLine", "SetHyperlink", "SetWordWrap", "SetEnabled",
-    "SetNormalTexture", "SetHitRectInsets", "LockHighlight", "UnlockHighlight", "SetAutoFocus", "ClearFocus",
+    "SetNormalTexture", "LockHighlight", "UnlockHighlight", "SetAutoFocus", "ClearFocus",
     "SetColorTexture", "SetNormalFontObject", "SetFontObject", "SetClipsChildren",
     "EnableKeyboard", "SetPushedTexture", "SetUseCircularEdge", "SetPropagateKeyboardInput", "Raise" }) do methods[method] = noop end
 function methods:SetHeight(h) self.height = h end
@@ -81,6 +81,8 @@ function methods:IsShown() return self.shown end
 function methods:SetAlpha(a) self.alpha = a end
 function methods:GetAlpha() return self.alpha end
 function methods:SetFrameLevel(n) self.level = n end
+function methods:SetHitRectInsets(l, r, t, b) safe(self); self.hitInsets = { l, r, t, b } end
+function methods:SetPassThroughButtons(...) safe(self); self.passThrough = { ... } end
 function methods:GetFrameLevel() return self.level or 1 end
 function methods:GetName() return self.name end
 function methods:SetScript(e, fn) self.scripts[e] = fn end
@@ -177,8 +179,23 @@ function GetCurrentBindingSet() return 2 end
 function IsAltKeyDown() return alt end
 function IsControlKeyDown() return ctrl end
 function GetBindingText(s) return s end
-function GetCursorInfo() return "item", cursorItem end
-function ClearCursor() cursorItem = nil end
+function GetCursorInfo()
+    if cursorMacro then return "macro", cursorMacro end
+    return "item", cursorItem
+end
+function ClearCursor() cursorItem, cursorMacro = nil, nil end
+-- macros[index] = { name, icon, item }
+macros = {}
+function GetMacroIndexByName(name)
+    for i, m in ipairs(macros) do if m[1] == name then return i end end
+    return 0
+end
+local function macro(id)
+    if type(id) == "string" then id = GetMacroIndexByName(id) end
+    return macros[id]
+end
+function GetMacroInfo(id) local m = macro(id); if m then return m[1], m[2], "/use x" end end
+function GetMacroItem(id) local m = macro(id); if m and m[3] then return "Item " .. m[3], "|Hitem:" .. m[3] .. "::|h" end end
 function IsShiftKeyDown() return shift end
 bag = { 118, 858, 929, 13446, 2455, 117, 159, 99999 }
 items = {

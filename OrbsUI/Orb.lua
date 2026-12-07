@@ -33,6 +33,10 @@ local function globeReady(host, dt)
     if host == globeHost then globeWarmTime = globeWarmTime + (dt or 0) end
     return globeWarmTime >= GLOBE_WARMUP
 end
+-- Fraction of the orb's width trimmed from each side of the click area. The
+-- orb art is a circle 95% of the frame wide, and this keeps the click box's
+-- corners just inside its rim.
+local CLICK_INSET = 0.15
 local function interpolation()
     return Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut
 end
@@ -133,6 +137,22 @@ function O.CreateOrb(key)
     f.editGlow = texture(overlay, "Glow", "OVERLAY")
     f.editGlow:SetVertexColor(0.35, 0.7, 1)
     f.editGlow:Hide()
+    -- Clicking a locked orb targets you. Like the slots, this secure button is
+    -- parented to UIParent and only anchored to the orb.
+    local click = CreateFrame("Button", "OrbsUI_Target_" .. key, UIParent, "SecureActionButtonTemplate")
+    click:SetAllPoints(f)
+    click:SetFrameStrata("LOW")
+    click:SetFrameLevel(overlay:GetFrameLevel() + 5)
+    -- Only the left button targets. Other buttons pass through to the world,
+    -- so a right-click camera turn that starts on an orb still works.
+    click:RegisterForClicks("LeftButtonUp")
+    if click.SetPassThroughButtons then
+        pcall(click.SetPassThroughButtons, click, "RightButton", "MiddleButton", "Button4", "Button5")
+    end
+    click:SetAttribute("useOnKeyDown", false)
+    click:SetAttribute("unit", "player")
+    click:SetAttribute("*type1", "target")
+    f.click = click
     function f:Apply()
         local db = O.db
         self:SetSize(db.size, db.size)
@@ -143,6 +163,12 @@ function O.CreateOrb(key)
         local unlocked = O.Unlocked()
         local editing = unlocked and O.editModeOpen and db.editMode or false
         self:EnableMouse(unlocked)
+        -- Unlocked orbs take the mouse for dragging instead.
+        self.click:SetShown(db.clickTarget and not unlocked)
+        -- Trim the square to a box inside the round orb, so its empty corners
+        -- don't catch clicks. The button sits under UIParent, so scale applies.
+        local inset = math.floor(db.size * db.scale * CLICK_INSET + 0.5)
+        self.click:SetHitRectInsets(inset, inset, inset, inset)
         self.hint:SetText(editing and (key == "health" and "ORBSFOREVER HEALTH" or "ORBSFOREVER POWER") or "DRAG TO MOVE")
         self.hint:SetShown(unlocked)
         self.editGlow:SetShown(editing)

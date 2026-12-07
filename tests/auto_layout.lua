@@ -97,7 +97,7 @@ bag = { 2455, 8079, 5514 }; O.RefreshSlots()
 check(O.buttons.power1.itemID == 2455 and O.buttons.power2.itemID == 8079 and O.buttons.power3.itemID == 5514,
     "mana potion, water and mana gem fill separate slots")
 check(O.buttons.power3.shown and not O.buttons.power4.shown and not O.buttons.health3.shown, "slot counts are per orb")
-check(O.buttons.power3.attributes.type1 == "item" and O.buttons.power4.attributes.type1 == nil, "hidden slots have no secure action")
+check(O.buttons.power3.attributes["*type1"] == "item" and O.buttons.power4.attributes["*type1"] == nil, "hidden slots have no secure action")
 check(O.buttons.power1.point[5] == 80 and O.buttons.power2.point[5] == 0 and O.buttons.power3.point[5] == -80,
     "three slots centred on the orb")
 O.DiagnoseItems()
